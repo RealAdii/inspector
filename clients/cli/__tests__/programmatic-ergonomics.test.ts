@@ -7,7 +7,11 @@ import {
   getTestMcpServerCommand,
 } from "@modelcontextprotocol/inspector-test-server";
 import { runCli } from "./helpers/cli-runner.js";
-import { DEFAULT_CONNECT_TIMEOUT_MS, withConnectTimeout } from "../src/cli.js";
+import {
+  DEFAULT_CONNECT_TIMEOUT_MS,
+  parseConnectTimeout,
+  withConnectTimeout,
+} from "../src/cli.js";
 import { CLI_CONNECTION_TIMEOUT_REMEDY } from "@inspector/core/cli/handlers/connect-timeout.js";
 import {
   MODERN_PROTOCOL_VERSION,
@@ -18,6 +22,38 @@ import {
   expectCliSuccess,
   expectOutputContains,
 } from "./helpers/assertions.js";
+
+describe("parseConnectTimeout (#3072)", () => {
+  it("parses valid positive numbers and zero", () => {
+    expect(parseConnectTimeout("5000")).toBe(5000);
+    expect(parseConnectTimeout("0")).toBe(0);
+    expect(parseConnectTimeout(" 1234 ")).toBe(1234);
+  });
+
+  it("rejects empty and whitespace strings", () => {
+    expect(() => parseConnectTimeout("")).toThrow(
+      "--connect-timeout must be a non-negative number.",
+    );
+    expect(() => parseConnectTimeout("   ")).toThrow(
+      "--connect-timeout must be a non-negative number.",
+    );
+    expect(() => parseConnectTimeout("\t\n")).toThrow(
+      "--connect-timeout must be a non-negative number.",
+    );
+  });
+
+  it("rejects negative and non-numeric strings", () => {
+    expect(() => parseConnectTimeout("-1")).toThrow(
+      "--connect-timeout must be a non-negative number.",
+    );
+    expect(() => parseConnectTimeout("soon")).toThrow(
+      "--connect-timeout must be a non-negative number.",
+    );
+    expect(() => parseConnectTimeout("NaN")).toThrow(
+      "--connect-timeout must be a non-negative number.",
+    );
+  });
+});
 
 describe("withConnectTimeout", () => {
   const baseSettings: InspectorServerSettings = {
@@ -473,6 +509,34 @@ describe("--connect-timeout", () => {
       ...args,
       "--connect-timeout",
       "soon",
+      "--method",
+      "tools/list",
+    ]);
+    expectCliFailure(result);
+    expectOutputContains(result, "non-negative number");
+  });
+
+  it("rejects an empty string", async () => {
+    const { command, args } = getTestMcpServerCommand();
+    const result = await runCli([
+      command,
+      ...args,
+      "--connect-timeout",
+      "",
+      "--method",
+      "tools/list",
+    ]);
+    expectCliFailure(result);
+    expectOutputContains(result, "non-negative number");
+  });
+
+  it("rejects a whitespace string", async () => {
+    const { command, args } = getTestMcpServerCommand();
+    const result = await runCli([
+      command,
+      ...args,
+      "--connect-timeout",
+      "   ",
       "--method",
       "tools/list",
     ]);

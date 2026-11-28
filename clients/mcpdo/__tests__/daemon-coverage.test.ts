@@ -1388,6 +1388,27 @@ describe("mcp connection coverage", () => {
       { env: e },
     );
     expectCliFailure(badTimeout);
+    expect(badTimeout.stderr).toContain(
+      "--connect-timeout must be a non-negative number.",
+    );
+
+    const emptyTimeout = await runMcp(
+      ["connect", "x", "--connect-timeout", ""],
+      { env: e },
+    );
+    expectCliFailure(emptyTimeout);
+    expect(emptyTimeout.stderr).toContain(
+      "--connect-timeout must be a non-negative number.",
+    );
+
+    const whitespaceTimeout = await runMcp(
+      ["connect", "x", "--connect-timeout", "   "],
+      { env: e },
+    );
+    expectCliFailure(whitespaceTimeout);
+    expect(whitespaceTimeout.stderr).toContain(
+      "--connect-timeout must be a non-negative number.",
+    );
 
     const emptyUse = await runMcp(["connections/use", ""], { env: e });
     expectCliFailure(emptyUse);

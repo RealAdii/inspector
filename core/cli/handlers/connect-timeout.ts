@@ -20,6 +20,18 @@ export const CLI_CONNECTION_TIMEOUT_REMEDY =
   "To accommodate a slower server, pass a larger --connect-timeout <ms>, or set connectionTimeout on the server's catalog or config entry.";
 
 /**
+ * Commander-style parser for `--connect-timeout <ms>`.
+ * Refuses blank or negative values, allowing 0 (no timeout) or positive numbers.
+ */
+export function parseConnectTimeout(value: string): number {
+  const n = value.trim() === "" ? NaN : Number(value);
+  if (!Number.isFinite(n) || n < 0) {
+    throw new Error(`--connect-timeout must be a non-negative number.`);
+  }
+  return n;
+}
+
+/**
  * Apply a connection timeout to a resolved server's settings, building a
  * minimal {@link InspectorServerSettings} when none came from the file.
  */

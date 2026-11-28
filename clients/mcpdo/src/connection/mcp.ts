@@ -56,6 +56,7 @@ import {
 import { type OutputFormat } from "@inspector/core/cli/handlers/format-output.js";
 import {
   DEFAULT_CONNECT_TIMEOUT_MS,
+  parseConnectTimeout,
   withConnectTimeout,
 } from "@inspector/core/cli/handlers/connect-timeout.js";
 import {
@@ -554,13 +555,7 @@ function registerConnect(program: CommandType): void {
     .option(
       "--connect-timeout <ms>",
       `Connection timeout in ms (default ${DEFAULT_CONNECT_TIMEOUT_MS} for ad-hoc)`,
-      (v: string) => {
-        const n = Number(v);
-        if (!Number.isFinite(n) || n < 0) {
-          throw new Error(`--connect-timeout must be a non-negative number.`);
-        }
-        return n;
-      },
+      parseConnectTimeout,
     )
     .option(
       "--era <era>",

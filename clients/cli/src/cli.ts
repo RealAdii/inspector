@@ -21,6 +21,7 @@ import { eraToVersionNegotiation } from "@inspector/core/mcp/types.js";
 import {
   CLI_CONNECTION_TIMEOUT_REMEDY,
   DEFAULT_CONNECT_TIMEOUT_MS,
+  parseConnectTimeout,
   withConnectTimeout,
 } from "@inspector/core/cli/handlers/connect-timeout.js";
 import {
@@ -205,7 +206,7 @@ export const validLogLevels: LoggingLevel[] = Object.values(
 /** Client identity name the CLI reports to servers. */
 const CLI_CLIENT_NAME = "inspector-cli";
 
-export { DEFAULT_CONNECT_TIMEOUT_MS, withConnectTimeout };
+export { DEFAULT_CONNECT_TIMEOUT_MS, parseConnectTimeout, withConnectTimeout };
 
 type OutputFormat = "text" | "json";
 
@@ -1580,13 +1581,7 @@ async function parseArgs(argv?: string[]): Promise<ParseResult> {
     .option(
       "--connect-timeout <ms>",
       `Connection timeout in ms (default ${DEFAULT_CONNECT_TIMEOUT_MS} for ad-hoc --server-url / target invocations; 0 = no timeout).`,
-      (v: string) => {
-        const n = Number(v);
-        if (!Number.isFinite(n) || n < 0) {
-          throw new Error(`--connect-timeout must be a non-negative number.`);
-        }
-        return n;
-      },
+      parseConnectTimeout,
     )
     .option(
       "--protocol-era <era>",
